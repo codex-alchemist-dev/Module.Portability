@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cdax.Portability/Cdax.Portability.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cdax.Portability.Tests/Cdax.Portability.Tests.csproj" />
+  </Folder>
+</Solution>
