@@ -131,7 +131,8 @@ public sealed record ImportItemRecord(
 /// </summary>
 public interface IImportJobStore
 {
-    /// <summary>Creates a job in <see cref="ImportJobState.Staged"/>. Throws <see cref="ImportStoreConflictException"/> when the id exists.</summary>
+    /// <summary>Creates a job in <see cref="ImportJobState.Staged"/>.</summary>
+    /// <exception cref="ImportStoreConflictException">The job id already exists.</exception>
     Task CreateJobAsync(NewImportJob job, CancellationToken ct);
 
     /// <summary>The job, or null when no job has that id.</summary>
@@ -141,7 +142,7 @@ public interface IImportJobStore
     Task<bool> RecordDryRunAsync(string jobId, string mappingHash, string dryRunHash, CancellationToken ct);
 
     /// <summary>
-    /// Moves a job to <paramref name="to"/> when the lifecycle allows it (see <see cref="ImportJobStates"/>). Entering
+    /// Moves a job to <paramref name="target"/> when the lifecycle allows it (see <see cref="ImportJobStates"/>). Entering
     /// <see cref="ImportJobState.Committing"/> sets the start time once; entering a terminal state sets the end time.
     /// Returns false when the job is missing or the move is not allowed from its current state.
     /// </summary>
@@ -149,15 +150,17 @@ public interface IImportJobStore
 
     /// <summary>
     /// Records one committed batch and its items in one transaction, and sets the job's last progress time to the batch time.
-    /// The job must be <see cref="ImportJobState.Committing"/>. Throws <see cref="ImportStoreConflictException"/> when the batch
-    /// number or an item's (importer, source key, target version) is already recorded; nothing is written in that case.
+    /// The job must be <see cref="ImportJobState.Committing"/>.
     /// </summary>
+    /// <exception cref="ImportStoreConflictException">
+    /// The batch number or an item's (importer, source key, target version) is already recorded. Nothing is written in that case.
+    /// </exception>
     Task RecordBatchAsync(ImportBatchRecord batch, IReadOnlyList<ImportItemRecord> items, CancellationToken ct);
 
     /// <summary>The job's batches in batch-number order.</summary>
     Task<IReadOnlyList<ImportBatchRecord>> ListBatchesAsync(string jobId, CancellationToken ct);
 
-    /// <summary>Source keys this job already wrote. A resume skips them. Same shape as <see cref="IImportTargetWriter.ReadCommittedSourceKeysAsync"/>.</summary>
+    /// <summary>Source keys this job already wrote. A resume skips them. Same shape as the committed-key read of the target writer, <c>ReadCommittedSourceKeysAsync</c>.</summary>
     Task<IReadOnlySet<string>> ReadCommittedSourceKeysAsync(string jobId, CancellationToken ct);
 
     /// <summary>The most recently recorded item for an importer's source key, or null. A re-import compares its content hash with this one.</summary>
@@ -178,6 +181,10 @@ public static class ImportStoreRules
         value.Length == 64 && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     /// <summary>Refuses a job that the store cannot hold: empty or long ids, an empty manifest, a bad digest, or an upload over its limit.</summary>
+    /// <param name="job">The job to check.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="job"/> or one of its lists is null.</exception>
+    /// <exception cref="ArgumentException">The job fails one of the checks above.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The upload limit is below 1 or a manifest size is negative.</exception>
     public static void ValidateNewJob(NewImportJob job)
     {
         ArgumentNullException.ThrowIfNull(job);
@@ -211,6 +218,8 @@ public static class ImportStoreRules
     }
 
     /// <summary>Checks a job id against the store's rules.</summary>
+    /// <param name="jobId">The job id to check.</param>
+    /// <exception cref="ArgumentException">The id is empty, white space, or longer than <see cref="MaxJobIdLength"/>.</exception>
     public static void ValidateJobId(string jobId)
     {
         RequireText(jobId, nameof(jobId));
@@ -224,6 +233,11 @@ public static class ImportStoreRules
     /// Refuses a batch whose items do not match it: a different job, counts that differ from the items, a first or last key
     /// that is not the first or last item, a bad batch hash, a batch number below 1, or two items with the same identity.
     /// </summary>
+    /// <param name="batch">The batch to check.</param>
+    /// <param name="items">The items the batch holds, in batch order.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="batch"/> or <paramref name="items"/> is null.</exception>
+    /// <exception cref="ArgumentException">The batch and its items do not match, or a value is invalid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The batch number is below 1.</exception>
     public static void ValidateBatch(ImportBatchRecord batch, IReadOnlyList<ImportItemRecord> items)
     {
         ArgumentNullException.ThrowIfNull(batch);
