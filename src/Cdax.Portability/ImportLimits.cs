@@ -28,6 +28,14 @@ public sealed record ImportLimits
     /// <summary>Default maximum bytes read out of one archive after decompression (512 MiB).</summary>
     public const long DefaultMaxExpandedBytes = 512L * 1024 * 1024;
 
+    /// <summary>Creates a set of limits. Each argument defaults to its shipped default.</summary>
+    /// <param name="maxSourceBytes">The largest source accepted, in bytes. Must be at least 1.</param>
+    /// <param name="maxExpansionRatio">The largest ratio of decompressed to compressed content. Must be at least <see cref="MinExpansionRatio"/>.</param>
+    /// <param name="maxArchiveEntries">The largest number of entries in one archive. Must be at least 1.</param>
+    /// <param name="maxNestingDepth">The deepest XML nesting allowed. Must be at least 1.</param>
+    /// <param name="maxRecordBytes">The largest record body, in UTF-8 bytes. Must be at least 1.</param>
+    /// <param name="maxExpandedBytes">The most bytes read out of one archive after decompression. Must be at least 1.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is below its minimum.</exception>
     public ImportLimits(
         long maxSourceBytes = DefaultMaxSourceBytes,
         int maxExpansionRatio = DefaultMaxExpansionRatio,
@@ -54,25 +62,42 @@ public sealed record ImportLimits
     /// <summary>The shipped defaults.</summary>
     public static ImportLimits Default { get; } = new();
 
+    /// <summary>The largest source accepted, in bytes.</summary>
     public long MaxSourceBytes { get; }
+
+    /// <summary>The largest ratio of decompressed to compressed content.</summary>
     public int MaxExpansionRatio { get; }
+
+    /// <summary>The largest number of entries in one archive.</summary>
     public int MaxArchiveEntries { get; }
+
+    /// <summary>The deepest XML nesting allowed.</summary>
     public int MaxNestingDepth { get; }
+
+    /// <summary>The largest record body, in UTF-8 bytes.</summary>
     public int MaxRecordBytes { get; }
+
+    /// <summary>The most bytes read out of one archive after decompression.</summary>
     public long MaxExpandedBytes { get; }
 }
 
 /// <summary>A source broke an import limit or an archive safety rule. The import fails; nothing is written.</summary>
 public sealed class ImportLimitException : Exception
 {
+    /// <summary>Creates an exception with no message.</summary>
     public ImportLimitException()
     {
     }
 
+    /// <summary>Creates an exception with a message.</summary>
+    /// <param name="message">The message that describes the limit that was broken.</param>
     public ImportLimitException(string message) : base(message)
     {
     }
 
+    /// <summary>Creates an exception with a message and the exception that caused it.</summary>
+    /// <param name="message">The message that describes the limit that was broken.</param>
+    /// <param name="innerException">The exception that caused this one.</param>
     public ImportLimitException(string message, Exception innerException) : base(message, innerException)
     {
     }

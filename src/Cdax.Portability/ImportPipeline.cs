@@ -6,19 +6,35 @@ namespace Cdax.Portability;
 /// <summary>Status values of an import dry-run. Strings so they can be stored and shown as-is.</summary>
 public static class ImportStatus
 {
+    /// <summary>The source was parsed and can be committed after review.</summary>
     public const string Ready = "ready";
+
+    /// <summary>More than one importer fits the source equally well, so the owner must choose one.</summary>
     public const string Ambiguous = "ambiguous";
+
+    /// <summary>No importer recognised the source.</summary>
     public const string Unrecognised = "unrecognised";
+
+    /// <summary>The run stopped with an error or a limit was broken.</summary>
     public const string Failed = "failed";
 }
 
 /// <summary>One importer that offered to handle a source, with its confidence and reason.</summary>
+/// <param name="Id">The importer id.</param>
+/// <param name="Confidence">How sure the importer is that it can read the source, from 0 to 1.</param>
+/// <param name="Reason">A short explanation of the confidence.</param>
 public sealed record ImportCandidate(string Id, double Confidence, string Reason);
 
 /// <summary>
 /// Outcome of a staged import run. <see cref="MappingHash"/> is empty unless the status is ready.
 /// <see cref="Message"/> explains failed and unrecognised outcomes.
 /// </summary>
+/// <param name="Status">The outcome, one of the <see cref="ImportStatus"/> values.</param>
+/// <param name="ImporterId">The importer that was chosen, or null when none was.</param>
+/// <param name="Candidates">Every importer that offered to handle the source.</param>
+/// <param name="Preview">The import plan, or null unless the status is ready.</param>
+/// <param name="MappingHash">The hash of the import plan, used to check a commit matches the dry run.</param>
+/// <param name="Message">An explanation for failed and unrecognised outcomes, or null.</param>
 public sealed record ImportPipelineResult(
     string Status,
     string? ImporterId,
@@ -42,10 +58,17 @@ public sealed class ImportPipeline
     private readonly List<IPortabilityImporter> _importers;
     private readonly ImportLimits _limits;
 
+    /// <summary>Creates a pipeline with the shipped <see cref="ImportLimits.Default"/> limits.</summary>
+    /// <param name="importers">The importers to try, in registration order.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="importers"/> is null.</exception>
     public ImportPipeline(IEnumerable<IPortabilityImporter> importers) : this(importers, ImportLimits.Default)
     {
     }
 
+    /// <summary>Creates a pipeline with the given limits.</summary>
+    /// <param name="importers">The importers to try, in registration order.</param>
+    /// <param name="limits">The limits applied to each source and record.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="importers"/> or <paramref name="limits"/> is null.</exception>
     public ImportPipeline(IEnumerable<IPortabilityImporter> importers, ImportLimits limits)
     {
         ArgumentNullException.ThrowIfNull(importers);
@@ -54,6 +77,12 @@ public sealed class ImportPipeline
         _limits = limits;
     }
 
+    /// <summary>Detects, parses and plans an import of one source without writing anything.</summary>
+    /// <param name="source">The source to import.</param>
+    /// <param name="committedKeys">The source keys already committed, used to tell new records from existing ones.</param>
+    /// <param name="preferredImporterId">The importer to use instead of detection, or null to detect.</param>
+    /// <returns>The outcome of the run. Importer failures are reported in the result and not thrown.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="committedKeys"/> is null.</exception>
     public ImportPipelineResult Run(ImportSource source, IReadOnlySet<string> committedKeys, string? preferredImporterId = null)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -132,6 +161,10 @@ public sealed class ImportPipeline
     }
 
     /// <summary>Commit is allowed only against a ready dry-run whose mapping hash matches the current mapping.</summary>
+    /// <param name="dryRun">The result of an earlier dry run.</param>
+    /// <param name="currentMappingHash">The mapping hash of the import as it would be committed now.</param>
+    /// <returns>True when the dry run is ready and its mapping hash matches.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="dryRun"/> or <paramref name="currentMappingHash"/> is null.</exception>
     public static bool CanCommit(ImportPipelineResult dryRun, string currentMappingHash)
     {
         ArgumentNullException.ThrowIfNull(dryRun);

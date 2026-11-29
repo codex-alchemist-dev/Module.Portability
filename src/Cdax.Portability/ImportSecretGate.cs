@@ -19,8 +19,13 @@ public enum SecretScanPolicy
 /// <summary>What the owner decides for a quarantined record (doc 44 section 8.5).</summary>
 public enum QuarantineChoice
 {
+    /// <summary>Keep the record unchanged, and mark it as scanned and kept.</summary>
     ImportAsIs,
+
+    /// <summary>Keep the record with its secret-shaped spans replaced by markers.</summary>
     RedactAndImport,
+
+    /// <summary>Drop the record.</summary>
     Skip,
 }
 
@@ -32,9 +37,13 @@ public sealed record SecretScanOptions
         Policy = policy;
     }
 
+    /// <summary>The scan policy in effect.</summary>
     public SecretScanPolicy Policy { get; }
 
     /// <summary>Options for text from an external source (every normal import). <see cref="SecretScanPolicy.Off"/> is refused.</summary>
+    /// <param name="policy">The scan policy.</param>
+    /// <returns>The options for external text.</returns>
+    /// <exception cref="ArgumentException"><paramref name="policy"/> is <see cref="SecretScanPolicy.Off"/>.</exception>
     public static SecretScanOptions ForExternal(SecretScanPolicy policy)
     {
         if (policy == SecretScanPolicy.Off)
@@ -43,13 +52,19 @@ public sealed record SecretScanOptions
     }
 
     /// <summary>Options for a bundle from the same instance, where the host has verified the signature. Any policy is allowed.</summary>
+    /// <param name="policy">The scan policy.</param>
+    /// <returns>The options for trusted text.</returns>
     public static SecretScanOptions ForTrusted(SecretScanPolicy policy) => new(policy);
 }
 
 /// <summary>A record held back by the scan, with where each finding is.</summary>
+/// <param name="Record">The held-back record.</param>
+/// <param name="Findings">Where each secret-shaped string was found in the record.</param>
 public sealed record QuarantinedRecord(SourceRecord Record, IReadOnlyList<SecretFinding> Findings);
 
 /// <summary>The scan outcome for a preview. <see cref="Flagged"/> lists records with findings under both Quarantine and Warn.</summary>
+/// <param name="Policy">The scan policy that produced the report.</param>
+/// <param name="Flagged">The records with at least one finding.</param>
 public sealed record SecretScanReport(SecretScanPolicy Policy, IReadOnlyList<QuarantinedRecord> Flagged)
 {
     /// <summary>True when records are held back until the owner decides.</summary>
@@ -63,6 +78,10 @@ public sealed record SecretScanReport(SecretScanPolicy Policy, IReadOnlyList<Qua
 public static class ImportSecretGate
 {
     /// <summary>Scans the new records. Under Off nothing is scanned.</summary>
+    /// <param name="preview">The import preview whose new records are scanned.</param>
+    /// <param name="options">The scan policy.</param>
+    /// <returns>The records with findings, with the policy that was applied.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="preview"/> or <paramref name="options"/> is null.</exception>
     public static SecretScanReport Scan(ImportPreview preview, SecretScanOptions options)
     {
         ArgumentNullException.ThrowIfNull(preview);
@@ -85,6 +104,12 @@ public static class ImportSecretGate
     /// A flagged record with no decision stays held back. The result is a new preview, so it gets a new mapping hash
     /// and needs a new dry-run before commit.
     /// </summary>
+    /// <param name="preview">The original preview from the dry run.</param>
+    /// <param name="options">The scan policy.</param>
+    /// <param name="decisions">The owner's choice for each flagged record, keyed by source key.</param>
+    /// <returns>The preview that may be committed.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A decision holds a choice that is not defined.</exception>
     public static ImportPreview Resolve(
         ImportPreview preview,
         SecretScanOptions options,
@@ -149,6 +174,15 @@ public static class ImportSecretGate
 /// <summary>Writes one audit entry per owner decision on a quarantined record (doc 44 section 8.5).</summary>
 public static class ImportSecretAudit
 {
+    /// <summary>Appends one audit entry for each flagged record that has a decision. The entry holds the choice and rule ids, never the secret.</summary>
+    /// <param name="sink">The audit sink to write to.</param>
+    /// <param name="jobId">The import job the decisions belong to.</param>
+    /// <param name="report">The scan report that flagged the records.</param>
+    /// <param name="decisions">The owner's choice for each flagged record, keyed by source key.</param>
+    /// <param name="at">When the decisions were made.</param>
+    /// <param name="ct">A token that cancels the writes.</param>
+    /// <returns>A task that completes when every entry is written.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
     public static async Task RecordDecisionsAsync(
         IAuditSink sink,
         string jobId,
