@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: .NET ${{ matrix.sdk }}${{ matrix.preview && ' (preview, advisory)' || '' }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.preview }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk: '10.0.x'
+            preview: false
+          - sdk: '11.0.x'
+            preview: false
+          - sdk: '12.0.x'
+            preview: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+          dotnet-quality: ${{ matrix.preview && 'preview' || 'ga' }}
+
+      - name: Restore
+        run: dotnet restore Cdax.Portability.slnx
+
+      - name: Format check
+        run: |
+          dotnet format whitespace Cdax.Portability.slnx --verify-no-changes
+          dotnet format style Cdax.Portability.slnx --verify-no-changes
+
+      - name: Build (Release)
+        run: dotnet build Cdax.Portability.slnx -c Release --no-restore
+
+      - name: Test (Release)
+        run: dotnet test Cdax.Portability.slnx -c Release --no-build
