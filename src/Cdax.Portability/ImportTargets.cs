@@ -3,8 +3,13 @@ namespace Cdax.Portability;
 /// <summary>Where a committed record lands. Provider targets map these kinds to their own stores.</summary>
 public enum ImportTargetKind
 {
+    /// <summary>A message in a group conversation.</summary>
     GcMessage,
+
+    /// <summary>A Markdown file in the versioned document store.</summary>
     VaultFile,
+
+    /// <summary>A task on a dependency board.</summary>
     KanbanTask,
 }
 

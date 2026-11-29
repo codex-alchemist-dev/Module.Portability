@@ -23,24 +23,48 @@ public readonly record struct DetectResult(double Confidence, string Reason);
 /// </summary>
 public interface IPortabilityImporter
 {
+    /// <summary>The stable identifier of this importer.</summary>
     string Id { get; }
+
+    /// <summary>The version of this importer.</summary>
     string Version { get; }
+
+    /// <summary>Scores how well this importer fits a source, without parsing it.</summary>
+    /// <param name="source">The source to examine.</param>
+    /// <returns>The confidence in [0,1] and a short reason.</returns>
     DetectResult Detect(ImportSource source);
+
+    /// <summary>Reads the objects contained in a source.</summary>
+    /// <param name="source">The source to parse.</param>
+    /// <returns>The records found in the source.</returns>
     IReadOnlyList<SourceRecord> Parse(ImportSource source);
 }
 
 /// <summary>Exporter module contract. Exports are reads; they never change the source data.</summary>
 public interface IPortabilityExporter
 {
+    /// <summary>The stable identifier of this exporter.</summary>
     string Id { get; }
+
+    /// <summary>The version of this exporter.</summary>
     string Version { get; }
+
+    /// <summary>The file extension, including the leading dot, of the files this exporter writes.</summary>
     string FileExtension { get; }
+
+    /// <summary>Renders records as the contents of an export file.</summary>
+    /// <param name="records">The records to export.</param>
+    /// <returns>The encoded file contents.</returns>
     byte[] Export(IReadOnlyList<SourceRecord> records);
 }
 
 /// <summary>Stable source keys make re-importing the same source a no-op.</summary>
 public static class SourceKeys
 {
+    /// <summary>Computes the source key of a named source from its name and text content.</summary>
+    /// <param name="sourceName">The name of the source.</param>
+    /// <param name="content">The text content of the source.</param>
+    /// <returns>The lowercase hex SHA-256 of the name and content.</returns>
     public static string For(string sourceName, string content)
     {
         var bytes = Encoding.UTF8.GetBytes(sourceName + "\0" + content);
@@ -63,6 +87,7 @@ public sealed record ImportPreview(
     public IReadOnlyList<ExistingCollision> ExistingCollisions { get; init; } = [];
 }
 
+/// <summary>Plans which parsed records are new and which repeat a source key already committed.</summary>
 public static class ImportPlanner
 {
     /// <summary>Splits parsed records into new and already-imported (by source key). Pure.</summary>
