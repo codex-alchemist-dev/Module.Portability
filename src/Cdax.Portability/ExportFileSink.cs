@@ -17,14 +17,15 @@ public interface IExportFileSink
 }
 
 /// <summary>Shared text rules for the exporters: UTF-8 without a byte order mark, LF line endings, UTC timestamps (doc 44 section 4.1).</summary>
-internal static class ExportText
+public static class ExportText
 {
-    internal static readonly UTF8Encoding Utf8 = new(false);
+    /// <summary>UTF-8 encoding without a byte order mark.</summary>
+    public static readonly UTF8Encoding Utf8 = new(false);
 
     private const string _timestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
     /// <summary>A timestamp as UTC text with a fixed shape, so the same instant always gives the same bytes.</summary>
-    internal static string Timestamp(DateTimeOffset value) =>
+    public static string Timestamp(DateTimeOffset value) =>
         value.ToUniversalTime().ToString(_timestampFormat, CultureInfo.InvariantCulture);
 }
 
@@ -32,12 +33,15 @@ internal static class ExportText
 /// Writes one JSON object per line (JSON Lines). Each record is built in a reusable buffer and then written, so memory stays
 /// flat however many records a file holds.
 /// </summary>
-internal sealed class JsonLineWriter(Stream output)
+public sealed class JsonLineWriter(Stream output)
 {
     private static readonly byte[] _lf = [(byte)'\n'];
 
     private readonly ArrayBufferWriter<byte> _buffer = new();
 
+    /// <summary>Writes one record as a single compact JSON line.</summary>
+    /// <param name="writeRecord">Writes the record's JSON body.</param>
+    /// <param name="ct">Cancellation token.</param>
     public async Task WriteAsync(Action<Utf8JsonWriter> writeRecord, CancellationToken ct)
     {
         _buffer.ResetWrittenCount();
