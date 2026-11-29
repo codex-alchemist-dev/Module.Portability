@@ -6,7 +6,10 @@ namespace Cdax.Portability;
 /// <summary>Which field of a record a finding is in.</summary>
 public enum SecretField
 {
+    /// <summary>The record title.</summary>
     Title,
+
+    /// <summary>The record body.</summary>
     Body,
 }
 
@@ -14,6 +17,9 @@ public enum SecretField
 /// One secret-shaped string found in a record (doc 44 section 8.5). It holds the rule, the field and the 1-based
 /// line, never the secret itself, so a finding can be shown and audited safely.
 /// </summary>
+/// <param name="RuleId">The id of the rule that matched.</param>
+/// <param name="Field">The field the match is in.</param>
+/// <param name="Line">The 1-based line the match starts on.</param>
 public sealed record SecretFinding(string RuleId, SecretField Field, int Line);
 
 /// <summary>
@@ -52,6 +58,9 @@ public static class ImportSecretScanner
         @"(?i)\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)\s*[:=]\s*[""']?([^\s""',;]{8,})");
 
     /// <summary>Returns every finding in the record, title first, then body in line order.</summary>
+    /// <param name="record">The record to scan.</param>
+    /// <returns>The findings. Empty when nothing secret-shaped was found.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="record"/> is null.</exception>
     public static IReadOnlyList<SecretFinding> Scan(SourceRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -65,6 +74,9 @@ public static class ImportSecretScanner
     }
 
     /// <summary>Replaces each secret-shaped span with <c>[REDACTED:rule]</c>. Pure and deterministic.</summary>
+    /// <param name="text">The text to redact.</param>
+    /// <returns>The redacted text. The whole text is withheld when a scan times out.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     public static string Redact(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
