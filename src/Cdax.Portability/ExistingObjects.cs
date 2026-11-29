@@ -19,12 +19,21 @@ public sealed record ExistingCollision(SourceRecord Incoming, ExistingObject Exi
 /// <summary>Looks up stored objects by kind and title. The host wires one per target.</summary>
 public interface IExistingObjectIndex
 {
+    /// <summary>Finds the stored objects that match the wanted kind and title pairs.</summary>
+    /// <param name="wanted">The kind and title pairs to look up.</param>
+    /// <param name="ct">A token that cancels the lookup.</param>
+    /// <returns>The stored objects that match, in no particular order.</returns>
     Task<IReadOnlyList<ExistingObject>> FindAsync(IReadOnlyList<(string Kind, string Title)> wanted, CancellationToken ct);
 }
 
 /// <summary>Pure matching of incoming records against existing objects. Empty kinds and titles never match.</summary>
 public static class ExistingCollisions
 {
+    /// <summary>Pairs each new record in a preview with the stored object that has the same kind and title.</summary>
+    /// <param name="preview">The import preview whose new records are matched.</param>
+    /// <param name="existing">The stored objects to match against.</param>
+    /// <returns>One collision for each new record that matches a stored object.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="preview"/> or <paramref name="existing"/> is null.</exception>
     public static IReadOnlyList<ExistingCollision> Find(ImportPreview preview, IReadOnlyList<ExistingObject> existing)
     {
         ArgumentNullException.ThrowIfNull(preview);
@@ -52,6 +61,9 @@ public static class ExistingCollisions
     }
 
     /// <summary>The wanted (kind, title) pairs of a preview's new records, for <see cref="IExistingObjectIndex"/>.</summary>
+    /// <param name="preview">The import preview to read.</param>
+    /// <returns>The distinct (kind, title) pairs of new records with a non-empty kind and title.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="preview"/> is null.</exception>
     public static IReadOnlyList<(string Kind, string Title)> WantedFor(ImportPreview preview)
     {
         ArgumentNullException.ThrowIfNull(preview);

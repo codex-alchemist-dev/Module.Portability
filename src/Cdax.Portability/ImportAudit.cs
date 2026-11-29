@@ -7,6 +7,16 @@ namespace Cdax.Portability;
 /// One audit entry per committed batch (doc 44 section 8.1, stage 9). <see cref="BatchNumber"/> is 1-based;
 /// <see cref="ContentHash"/> is the SHA-256 of the batch content (see <see cref="ImportBatchHash"/>).
 /// </summary>
+/// <param name="Kind">The audit kind, such as <see cref="BatchKind"/>.</param>
+/// <param name="JobId">The import job the entry belongs to.</param>
+/// <param name="BatchNumber">The 1-based batch number, or 0 when the entry is not for a batch.</param>
+/// <param name="ItemCount">The number of items the entry covers.</param>
+/// <param name="ContentHash">The SHA-256 hex of the content the entry covers.</param>
+/// <param name="At">When the entry was made.</param>
+/// <param name="SourceKey">The source key of the record the entry is about, if any.</param>
+/// <param name="ReplacedObjectId">The id of the object that was replaced, if any.</param>
+/// <param name="ReplacedVersion">The version of the object that was replaced, if any.</param>
+/// <param name="Detail">Free text detail for the entry. It never holds a secret.</param>
 public sealed record ImportAuditRecord(
     string Kind,
     string JobId,
@@ -39,6 +49,10 @@ public interface IAuditSink
 /// <summary>SHA-256 over a batch: for each item, in order, the source key, a NUL, the body, and a newline.</summary>
 public static class ImportBatchHash
 {
+    /// <summary>Computes the SHA-256 hex of a batch of items, in order.</summary>
+    /// <param name="items">The items in the batch.</param>
+    /// <returns>The lowercase hex digest.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="items"/> is null.</exception>
     public static string Of(IReadOnlyList<ImportItem> items)
     {
         ArgumentNullException.ThrowIfNull(items);

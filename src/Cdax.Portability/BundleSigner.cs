@@ -31,6 +31,10 @@ public static class BundleSigner
     /// Signs manifest bytes and returns the signature (P1363) and the public key (DER SubjectPublicKeyInfo). Used by
     /// the streaming assembler, which has no in-memory bundle to hand to <see cref="Sign"/>.
     /// </summary>
+    /// <param name="manifest">The manifest bytes to sign.</param>
+    /// <param name="privateKey">The ECDSA P-256 private key to sign with.</param>
+    /// <returns>The P1363 signature and the DER SubjectPublicKeyInfo of the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="privateKey"/> is null.</exception>
     public static (byte[] Signature, byte[] PublicKey) SignManifest(ReadOnlySpan<byte> manifest, ECDsa privateKey)
     {
         ArgumentNullException.ThrowIfNull(privateKey);
@@ -41,6 +45,11 @@ public static class BundleSigner
     /// Returns a copy of the bundle with manifest.sig and manifest.pub added. Replaces any earlier signature files.
     /// The bundle must pass <see cref="ExportBundleWriter.Verify"/> first.
     /// </summary>
+    /// <param name="bundle">The bundle to sign.</param>
+    /// <param name="privateKey">The ECDSA P-256 private key to sign with.</param>
+    /// <returns>A new bundle with the signature and public key files added.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="bundle"/> or <paramref name="privateKey"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The bundle fails verification.</exception>
     public static ExportBundle Sign(ExportBundle bundle, ECDsa privateKey)
     {
         ArgumentNullException.ThrowIfNull(bundle);
@@ -69,6 +78,10 @@ public static class BundleSigner
     /// True only when the bundle has a manifest.sig that verifies over manifest.json with the given ECDSA P-256 public
     /// key (DER SubjectPublicKeyInfo). The manifest text and the manifest.json file must both match.
     /// </summary>
+    /// <param name="bundle">The bundle to check.</param>
+    /// <param name="publicKey">The DER SubjectPublicKeyInfo of the ECDSA P-256 key.</param>
+    /// <returns>True when the signature verifies; otherwise false.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="bundle"/> is null.</exception>
     public static bool Verify(ExportBundle bundle, ReadOnlySpan<byte> publicKey)
     {
         ArgumentNullException.ThrowIfNull(bundle);
@@ -92,6 +105,10 @@ public static class BundleSigner
     /// True when <paramref name="signature"/> is a valid signature over the manifest bytes with the ECDSA P-256 public key
     /// (DER SubjectPublicKeyInfo). Takes bytes only, so an offline verifier can use it without building a bundle in memory.
     /// </summary>
+    /// <param name="manifest">The manifest bytes that were signed.</param>
+    /// <param name="signature">The P1363 signature to check.</param>
+    /// <param name="publicKey">The DER SubjectPublicKeyInfo of the ECDSA P-256 key.</param>
+    /// <returns>True when the signature verifies; false when it does not, or when the key cannot be read.</returns>
     public static bool VerifyManifest(ReadOnlySpan<byte> manifest, ReadOnlySpan<byte> signature, ReadOnlySpan<byte> publicKey)
     {
         try
