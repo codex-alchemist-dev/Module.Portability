@@ -249,14 +249,21 @@ public static class ExportBundleWriter
     /// One manifest file entry. <see cref="PlaintextPersonal"/> is written only when true: a file that holds decrypted personal data
     /// (doc 44 section 4.6). Other entries stay as they were.
     /// </summary>
-    internal sealed record ManifestEntry(
+    public sealed record ManifestEntry(
         string Path,
         string Sha256,
         long Bytes,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         bool? PlaintextPersonal = null);
 
-    internal sealed record ManifestDocument(
+    /// <summary>The manifest document written at the root of a bundle.</summary>
+    /// <param name="SchemaVersion">Schema version of the manifest format.</param>
+    /// <param name="InstanceId">Identifier of the instance that wrote the bundle.</param>
+    /// <param name="CreatedAt">Creation time, as an ISO 8601 UTC string.</param>
+    /// <param name="FileCount">Number of files listed in the manifest.</param>
+    /// <param name="TotalBytes">Total size of the listed files, in bytes.</param>
+    /// <param name="Files">Every listed file with its size and hash.</param>
+    public sealed record ManifestDocument(
         string SchemaVersion,
         string InstanceId,
         string CreatedAt,

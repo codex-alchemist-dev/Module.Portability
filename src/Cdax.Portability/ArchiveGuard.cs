@@ -8,7 +8,7 @@ namespace Cdax.Portability;
 /// rejection, an entry-count cap, a bounded decompression with an expansion-ratio cap, and an XML depth cap.
 /// Nothing here extracts to disk; entries are read into memory under a hard byte cap.
 /// </summary>
-internal static class ArchiveGuard
+public static class ArchiveGuard
 {
     // Below this expanded size the ratio is not checked: tiny parts compress oddly, and the absolute cap still holds.
     private const long _ratioCheckThresholdBytes = 1024 * 1024;

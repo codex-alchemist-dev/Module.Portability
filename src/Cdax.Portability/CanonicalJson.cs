@@ -7,10 +7,10 @@ namespace Cdax.Portability;
 /// ordinal order, array order kept, numbers as their stored text. The same document always gives the same bytes, whatever key
 /// order the database returned (doc 44 section 4.1).
 /// </summary>
-internal static class CanonicalJson
+public static class CanonicalJson
 {
     /// <summary>Writes <paramref name="name"/> with the canonical form of <paramref name="jsonText"/>, or null when the text is null.</summary>
-    internal static void WriteProperty(Utf8JsonWriter json, string name, string? jsonText)
+    public static void WriteProperty(Utf8JsonWriter json, string name, string? jsonText)
     {
         json.WritePropertyName(name);
         if (jsonText is null)
