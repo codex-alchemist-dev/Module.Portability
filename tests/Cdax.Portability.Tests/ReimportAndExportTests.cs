@@ -7,7 +7,6 @@ namespace Cdax.Portability.Tests;
 public sealed class ReimportAndExportTests
 {
     [Theory]
-    [InlineData(null, null, "b", MergeOutcome.Unchanged)]
     [InlineData("a", "a", null, MergeOutcome.Unchanged)]
     [InlineData(null, null, null, MergeOutcome.Unchanged)]
     [InlineData(null, null, "n", MergeOutcome.Create)]

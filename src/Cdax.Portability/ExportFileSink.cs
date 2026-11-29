@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Cdax.Portability;
 
 /// <summary>
-/// Where a streaming exporter writes its files (doc 44 sections 4.1 and 5). The bundle writer implements it, so every byte is
+/// Where a streaming exporter writes its files (doc 44 sections 4.1 and 5). The bundle writer uses it, so every byte is
 /// hashed as it is written. An exporter opens one file at a time, writes it, and disposes the stream. Paths are bundle-relative,
 /// use forward slashes, and never start with a slash.
 /// </summary>
