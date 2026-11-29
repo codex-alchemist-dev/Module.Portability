@@ -7,7 +7,7 @@ namespace Cdax.Portability;
 public sealed record PortabilityExportOptions
 {
     /// <summary>
-    /// <c>portability.export.include_derived</c>: write the derived views (the Constellation graph). Off by default. Derived files
+    /// <c>portability.export.include_derived</c>: write the derived views (the graph view). Off by default. Derived files
     /// are always marked derived and never claimed as authoritative (doc 44 section 12).
     /// </summary>
     public bool IncludeDerived { get; init; }

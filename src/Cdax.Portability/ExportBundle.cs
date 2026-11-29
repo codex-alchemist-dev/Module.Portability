@@ -18,14 +18,17 @@ public sealed record ExportBundle(string Manifest, IReadOnlyList<BundleFile> Fil
 /// Builds, verifies and writes export bundles in memory (doc 44 sections 5 and 6.1).
 /// </summary>
 /// <remarks>
-/// Encryption and signing live in <see cref="ExportBundleCipher"/> and <see cref="BundleSigner"/>.
-/// Encryption uses Argon2id (see <see cref="ExportBundleCipher"/>). NOT IMPLEMENTED YET (later slices): splitting into parts of at most 4 GiB, and resumable chunks.
-/// This in-memory writer does not generate README.txt or plaintext flags; <see cref="ExportBundleAssembler"/> does.
+/// Encryption and signing live in <c>ExportBundleCipher</c> and <see cref="BundleSigner"/>.
+/// Encryption uses Argon2id (see <c>ExportBundleCipher</c>). NOT IMPLEMENTED YET (later slices): splitting into parts of at most 4 GiB, and resumable chunks.
+/// This in-memory writer does not generate README.txt or plaintext flags; <c>ExportBundleAssembler</c> does.
 /// Nothing built here is encrypted or signed unless the caller applies those steps.
 /// </remarks>
 public static class ExportBundleWriter
 {
+    /// <summary>The schema version written to the manifest.</summary>
     public const string SchemaVersion = "1.0.0";
+
+    /// <summary>The file name of the manifest inside a bundle.</summary>
     public const string ManifestFileName = "manifest.json";
 
     private static readonly JsonSerializerOptions _manifestOptions = new()
@@ -35,6 +38,12 @@ public static class ExportBundleWriter
     };
 
     /// <summary>Builds a bundle. Files are validated, sorted by path (ordinal) and hashed; output is deterministic.</summary>
+    /// <param name="instanceId">The identifier of the instance the bundle was exported from.</param>
+    /// <param name="createdAt">The time the bundle was created; written to the manifest in UTC.</param>
+    /// <param name="files">The content files to include. The manifest is added by the builder.</param>
+    /// <returns>The bundle, with its manifest and files in path order.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="files"/> or one of its entries, or the file content, is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="instanceId"/> is empty or white space, or a path is invalid or duplicated.</exception>
     public static ExportBundle Build(string instanceId, DateTimeOffset createdAt, IReadOnlyList<BundleFile> files)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
@@ -77,6 +86,9 @@ public static class ExportBundleWriter
     /// Recomputes every SHA-256 and size against the manifest. Returns the problems found; an empty list means OK.
     /// Flags missing files, files not listed in the manifest, hash and size mismatches, and manifest errors.
     /// </summary>
+    /// <param name="bundle">The bundle to check.</param>
+    /// <returns>The problems found, or an empty list when the bundle is consistent.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="bundle"/> is null.</exception>
     public static IReadOnlyList<string> Verify(ExportBundle bundle)
     {
         ArgumentNullException.ThrowIfNull(bundle);
@@ -160,6 +172,11 @@ public static class ExportBundleWriter
     /// Writes every bundle file under <paramref name="directory"/>, creating folders as needed. Refuses to write
     /// when the directory exists and is not empty, and refuses a bundle that fails <see cref="Verify"/>.
     /// </summary>
+    /// <param name="bundle">The bundle to write.</param>
+    /// <param name="directory">The target directory. It is created when missing.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="bundle"/> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="directory"/> is null, empty or white space.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the bundle fails <see cref="Verify"/>, the directory is not empty, or a file path escapes the directory.</exception>
     public static void WriteTo(ExportBundle bundle, string directory)
     {
         ArgumentNullException.ThrowIfNull(bundle);
