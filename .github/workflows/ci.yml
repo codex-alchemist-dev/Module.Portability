@@ -26,21 +26,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      - name: Install .NET SDK
+        id: sdk
+        uses: actions/setup-dotnet@v4
+        continue-on-error: ${{ matrix.preview }}
         with:
           dotnet-version: ${{ matrix.sdk }}
           dotnet-quality: ${{ matrix.preview && 'preview' || 'ga' }}
 
+      - name: Skip preview job when no preview SDK is available
+        if: ${{ matrix.preview && steps.sdk.outcome != 'success' }}
+        run: echo "::notice::No .NET ${{ matrix.sdk }} SDK is available on this runner yet; the advisory preview job is skipped."
+
       - name: Restore
+        if: ${{ !matrix.preview || steps.sdk.outcome == 'success' }}
         run: dotnet restore Cdax.Portability.slnx
 
       - name: Format check
+        if: ${{ !matrix.preview || steps.sdk.outcome == 'success' }}
         run: |
           dotnet format whitespace Cdax.Portability.slnx --verify-no-changes
           dotnet format style Cdax.Portability.slnx --verify-no-changes
 
       - name: Build (Release)
+        if: ${{ !matrix.preview || steps.sdk.outcome == 'success' }}
         run: dotnet build Cdax.Portability.slnx -c Release --no-restore
 
       - name: Test (Release)
+        if: ${{ !matrix.preview || steps.sdk.outcome == 'success' }}
         run: dotnet test Cdax.Portability.slnx -c Release --no-build
