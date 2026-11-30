@@ -5,7 +5,7 @@ Import and export building blocks for .NET programs: canonical JSON, bundle mani
 The library holds contracts and pure logic only. Storage, network, and format providers (CSV, Excel, Markdown, and similar) live in the program that uses the library, or in their own modules. The library has no dependency on any product, database, or host.
 
 - Namespaces: `Cdax.Portability`, `Cdax.Portability.Reimport`, `Cdax.Portability.Export`.
-- Targets: .NET 10 (LTS) and .NET 11.
+- Targets: .NET 11 (current stable); the .NET 12 preview is advisory.
 - Tests: `tests/Cdax.Portability.Tests` (xUnit v3).
 
 ## Usage
